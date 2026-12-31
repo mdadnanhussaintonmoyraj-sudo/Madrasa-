@@ -123,11 +123,11 @@
     <!-- Login Card -->
     <section id="loginSection" class="card" style="max-width:460px;margin:30px auto;">
       <h2 style="margin-top:0;">অ্যাডমিন লগইন</h2>
-      <p class="small">Firebase Authentication-এ তৈরি অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিন।</p>
+      <p class="small">সরাসরি নির্ধারিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
       <form id="loginForm">
         <div style="margin-bottom:12px;">
           <label for="loginEmail">ইমেইল</label>
-          <input id="loginEmail" type="email" required placeholder="admin@kpcm.edu.bd" />
+          <input id="loginEmail" type="email" required placeholder="mmmsss@gmail.com" />
         </div>
         <div style="margin-bottom:14px;">
           <label for="loginPassword">পাসওয়ার্ড</label>
@@ -249,12 +249,14 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
       getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc,
       onSnapshot, query, orderBy, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Firebase Auth ছাড়া সরাসরি স্থানীয় লগইন ক্রেডেনশিয়াল
+    const ADMIN_EMAIL = "mmmsss@gmail.com";
+    const ADMIN_PASSWORD = "admin123";
+    const SESSION_KEY = "kpcm_local_admin_auth";
 
     // আপনার index.html-এ থাকা আসল firebaseConfig এখানে বসান
     const firebaseConfig = {
@@ -267,7 +269,6 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
 
     const statusBox = document.getElementById("statusBox");
@@ -292,53 +293,65 @@
       });
     });
 
-    // Auth
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await signInWithEmailAndPassword(
-          auth,
-          document.getElementById("loginEmail").value.trim(),
-          document.getElementById("loginPassword").value
-        );
-        notify("সফলভাবে লগইন হয়েছে।");
-      } catch (err) {
-        notify("লগইন ব্যর্থ: " + err.message, true);
-      }
-    });
-
-    logoutBtn.addEventListener("click", () => signOut(auth));
-
     let unsubNotices = null;
     let unsubTeachers = null;
 
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        loginSection.classList.add("hidden");
-        dashboardSection.classList.remove("hidden");
-        logoutBtn.classList.remove("hidden");
-        await loadStats();
-        listenNotices();
-        listenTeachers();
+    async function openDashboard() {
+      loginSection.classList.add("hidden");
+      dashboardSection.classList.remove("hidden");
+      logoutBtn.classList.remove("hidden");
+      await loadStats();
+      listenNotices();
+      listenTeachers();
+    }
+
+    function closeDashboard() {
+      sessionStorage.removeItem(SESSION_KEY);
+      loginSection.classList.remove("hidden");
+      dashboardSection.classList.add("hidden");
+      logoutBtn.classList.add("hidden");
+      if (unsubNotices) { unsubNotices(); unsubNotices = null; }
+      if (unsubTeachers) { unsubTeachers(); unsubTeachers = null; }
+    }
+
+    // Local Login (No Firebase Auth)
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+
+      if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+        sessionStorage.setItem(SESSION_KEY, "1");
+        notify("সফলভাবে লগইন হয়েছে।");
+        await openDashboard();
       } else {
-        loginSection.classList.remove("hidden");
-        dashboardSection.classList.add("hidden");
-        logoutBtn.classList.add("hidden");
-        if (unsubNotices) unsubNotices();
-        if (unsubTeachers) unsubTeachers();
+        notify("লগইন ব্যর্থ: ভুল ইমেইল বা পাসওয়ার্ড।", true);
       }
     });
 
+    logoutBtn.addEventListener("click", () => {
+      closeDashboard();
+      notify("লগআউট সম্পন্ন হয়েছে।");
+    });
+
+    if (sessionStorage.getItem(SESSION_KEY) === "1") {
+      openDashboard();
+    }
+
     // Stats / Students
     async function loadStats() {
-      const snap = await getDoc(doc(db, "settings", "overview"));
-      if (snap.exists()) {
-        const d = snap.data();
-        document.getElementById("totalStudents").value = d.totalStudents ?? 0;
-        document.getElementById("totalTeachers").value = d.totalTeachers ?? 0;
-        document.getElementById("sessionYear").value = d.sessionYear ?? "";
-        if (d.institutionName) document.getElementById("institutionName").value = d.institutionName;
-        if (d.institutionMotto) document.getElementById("institutionMotto").value = d.institutionMotto;
+      try {
+        const snap = await getDoc(doc(db, "settings", "overview"));
+        if (snap.exists()) {
+          const d = snap.data();
+          document.getElementById("totalStudents").value = d.totalStudents ?? 0;
+          document.getElementById("totalTeachers").value = d.totalTeachers ?? 0;
+          document.getElementById("sessionYear").value = d.sessionYear ?? "";
+          if (d.institutionName) document.getElementById("institutionName").value = d.institutionName;
+          if (d.institutionMotto) document.getElementById("institutionMotto").value = d.institutionMotto;
+        }
+      } catch (err) {
+        notify("তথ্য লোড করা যায়নি (Firestore Rules চেক করুন): " + err.message, true);
       }
     }
 
@@ -395,6 +408,8 @@
           row.querySelector("button").addEventListener("click", () => deleteDoc(doc(db, "notices", docSnap.id)));
           box.appendChild(row);
         });
+      }, (err) => {
+        notify("নোটিশ তালিকা লোড ব্যর্থ: " + err.message, true);
       });
     }
 
@@ -469,6 +484,8 @@
           row.querySelector("button").addEventListener("click", () => deleteDoc(doc(db, "teachers", docSnap.id)));
           box.appendChild(row);
         });
+      }, (err) => {
+        notify("শিক্ষক তালিকা লোড ব্যর্থ: " + err.message, true);
       });
     }
 
