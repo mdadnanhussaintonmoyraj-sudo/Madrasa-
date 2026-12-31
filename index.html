@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — কচাকাটা প্রি ক্যাডেট মাদ্রাসা (K.P.C.M)</title>
+  <style>
+    :root {
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --primary: #087443;
+      --primary-dark: #055530;
+      --accent: #e5a910;
+      --text: #16221c;
+      --muted: #5c6d64;
+      --border: #d9e4de;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 2px 0 0; font-size: 0.88rem; opacity: 0.92; }
+    .container { max-width: 1060px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 5px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 95px; resize: vertical; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e6efe9; color: var(--primary-dark); }
+    button.danger { background: var(--danger); color: #fff; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn.active { background: var(--accent); color: #16221c; }
+    .list-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #fcfdfb;
+    }
+    .list-item img {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      flex-shrink: 0;
+    }
+    .status {
+      font-size: 0.88rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #e8f5ee;
+      color: var(--primary-dark);
+      margin-bottom: 14px;
+      display: none;
+    }
+    .hidden { display: none !important; }
+    .small { font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>কচাকাটা প্রি ক্যাডেট মাদ্রাসা — অ্যাডমিন প্যানেল</h1>
+      <p>নোটিশ, শিক্ষক তালিকা ও ছবি, শিক্ষার্থী সংখ্যা নিয়ন্ত্রণ (Project: kpcm-madrasa)</p>
+    </div>
+    <div>
+      <a href="index.html" style="color:#fff;margin-right:12px;text-decoration:underline;">মূল সাইট</a>
+      <button id="logoutBtn" class="secondary hidden" type="button">লগআউট</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="statusBox" class="status"></div>
+
+    <!-- Login Card -->
+    <section id="loginSection" class="card" style="max-width:460px;margin:30px auto;">
+      <h2 style="margin-top:0;">অ্যাডমিন লগইন</h2>
+      <p class="small">Firebase Authentication-এ তৈরি অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিন।</p>
+      <form id="loginForm">
+        <div style="margin-bottom:12px;">
+          <label for="loginEmail">ইমেইল</label>
+          <input id="loginEmail" type="email" required placeholder="admin@kpcm.edu.bd" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label for="loginPassword">পাসওয়ার্ড</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" style="width:100%;">লগইন করুন</button>
+      </form>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboardSection" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="overviewTab" type="button">শিক্ষার্থী ও তথ্য</button>
+        <button class="tab-btn" data-tab="noticesTab" type="button">নিয়মিত নোটিশ</button>
+        <button class="tab-btn" data-tab="teachersTab" type="button">শিক্ষক ও ছবি</button>
+      </div>
+
+      <!-- Overview / Students -->
+      <div id="overviewTab" class="card tab-panel">
+        <h2 style="margin-top:0;">শিক্ষার্থী সংখ্যা ও প্রতিষ্ঠানের সারসংক্ষেপ</h2>
+        <form id="statsForm">
+          <div class="grid-3">
+            <div>
+              <label for="totalStudents">মোট শিক্ষার্থী সংখ্যা</label>
+              <input id="totalStudents" type="number" min="0" required />
+            </div>
+            <div>
+              <label for="totalTeachers">মোট শিক্ষক সংখ্যা</label>
+              <input id="totalTeachers" type="number" min="0" required />
+            </div>
+            <div>
+              <label for="sessionYear">শিক্ষাবর্ষ / সেশন</label>
+              <input id="sessionYear" type="text" placeholder="যেমন: ২০২৬" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label for="institutionName">প্রতিষ্ঠানের নাম</label>
+              <input id="institutionName" type="text" value="কচাকাটা প্রি ক্যাডেট মাদ্রাসা" />
+            </div>
+            <div>
+              <label for="institutionMotto">স্লোগান / মূলমন্ত্র</label>
+              <input id="institutionMotto" type="text" value="শিক্ষাই জাতির মেরুদন্ড" />
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <button type="submit">পরিবর্তন সংরক্ষণ করুন</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Notices -->
+      <div id="noticesTab" class="card tab-panel hidden">
+        <h2 style="margin-top:0;">নিয়মিত নোটিশ প্রকাশ</h2>
+        <form id="noticeForm">
+          <div class="grid-2">
+            <div>
+              <label for="noticeTitle">নোটিশের শিরোনাম</label>
+              <input id="noticeTitle" type="text" required placeholder="যেমন: বার্ষিক পরীক্ষার সময়সূচি" />
+            </div>
+            <div>
+              <label for="noticeCategory">ধরন</label>
+              <select id="noticeCategory">
+                <option value="সাধারণ নোটিশ">সাধারণ নোটিশ</option>
+                <option value="পরীক্ষা">পরীক্ষা</option>
+                <option value="ভর্তি">ভর্তি</option>
+                <option value="ছুটি">ছুটি</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <label for="noticeBody">বিস্তারিত</label>
+            <textarea id="noticeBody" required placeholder="নোটিশের বিস্তারিত লিখুন..."></textarea>
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit">নোটিশ যোগ করুন</button>
+          </div>
+        </form>
+        <hr style="margin:20px 0;border:none;border-top:1px solid var(--border);" />
+        <h3 style="margin:0 0 8px;">প্রকাশিত নোটিশসমূহ</h3>
+        <div id="noticesList"></div>
+      </div>
+
+      <!-- Teachers -->
+      <div id="teachersTab" class="card tab-panel hidden">
+        <h2 style="margin-top:0;">শিক্ষক তালিকা ও ছবি যোগ করুন</h2>
+        <form id="teacherForm">
+          <div class="grid-2">
+            <div>
+              <label for="teacherName">শিক্ষকের নাম</label>
+              <input id="teacherName" type="text" required placeholder="যেমন: মাওলানা ..." />
+            </div>
+            <div>
+              <label for="teacherRole">পদবি / বিষয়</label>
+              <input id="teacherRole" type="text" required placeholder="যেমন: প্রধান শিক্ষক / আরবি" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label for="teacherPhotoUrl">ছবির লিংক (ঐচ্ছিক)</label>
+              <input id="teacherPhotoUrl" type="url" placeholder="https://..." />
+            </div>
+            <div>
+              <label for="teacherPhotoFile">অথবা ফোন থেকে ছবি নির্বাচন (ছোট সাইজ)</label>
+              <input id="teacherPhotoFile" type="file" accept="image/*" />
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <button type="submit">শিক্ষক তালিকায় যোগ করুন</button>
+          </div>
+        </form>
+        <hr style="margin:20px 0;border:none;border-top:1px solid var(--border);" />
+        <h3 style="margin:0 0 8px;">বর্তমান শিক্ষক তালিকা</h3>
+        <div id="teachersList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, addDoc, deleteDoc,
+      onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // আপনার index.html-এ থাকা আসল firebaseConfig এখানে বসান
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "kpcm-madrasa.firebaseapp.com",
+      projectId: "kpcm-madrasa",
+      storageBucket: "kpcm-madrasa.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const statusBox = document.getElementById("statusBox");
+    const loginSection = document.getElementById("loginSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    function notify(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.style.display = "block";
+      statusBox.style.background = isError ? "#fee2e2" : "#e8f5ee";
+      statusBox.style.color = isError ? "#991b1b" : "#055530";
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(btn.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    // Auth
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("loginEmail").value.trim(),
+          document.getElementById("loginPassword").value
+        );
+        notify("সফলভাবে লগইন হয়েছে।");
+      } catch (err) {
+        notify("লগইন ব্যর্থ: " + err.message, true);
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => signOut(auth));
+
+    let unsubNotices = null;
+    let unsubTeachers = null;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        loginSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        await loadStats();
+        listenNotices();
+        listenTeachers();
+      } else {
+        loginSection.classList.remove("hidden");
+        dashboardSection.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        if (unsubNotices) unsubNotices();
+        if (unsubTeachers) unsubTeachers();
+      }
+    });
+
+    // Stats / Students
+    async function loadStats() {
+      const snap = await getDoc(doc(db, "settings", "overview"));
+      if (snap.exists()) {
+        const d = snap.data();
+        document.getElementById("totalStudents").value = d.totalStudents ?? 0;
+        document.getElementById("totalTeachers").value = d.totalTeachers ?? 0;
+        document.getElementById("sessionYear").value = d.sessionYear ?? "";
+        if (d.institutionName) document.getElementById("institutionName").value = d.institutionName;
+        if (d.institutionMotto) document.getElementById("institutionMotto").value = d.institutionMotto;
+      }
+    }
+
+    document.getElementById("statsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await setDoc(doc(db, "settings", "overview"), {
+          totalStudents: Number(document.getElementById("totalStudents").value) || 0,
+          totalTeachers: Number(document.getElementById("totalTeachers").value) || 0,
+          sessionYear: document.getElementById("sessionYear").value.trim(),
+          institutionName: document.getElementById("institutionName").value.trim(),
+          institutionMotto: document.getElementById("institutionMotto").value.trim(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        notify("শিক্ষার্থী সংখ্যা ও তথ্য সংরক্ষিত হয়েছে।");
+      } catch (err) {
+        notify("সংরক্ষণ ব্যর্থ: " + err.message, true);
+      }
+    });
+
+    // Notices
+    document.getElementById("noticeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await addDoc(collection(db, "notices"), {
+          title: document.getElementById("noticeTitle").value.trim(),
+          category: document.getElementById("noticeCategory").value,
+          body: document.getElementById("noticeBody").value.trim(),
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        notify("নতুন নোটিশ যোগ হয়েছে।");
+      } catch (err) {
+        notify("নোটিশ যোগ করা যায়নি: " + err.message, true);
+      }
+    });
+
+    function listenNotices() {
+      const q = query(collection(db, "notices"), orderBy("createdAt", "desc"));
+      unsubNotices = onSnapshot(q, (snap) => {
+        const box = document.getElementById("noticesList");
+        box.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `
+            <div>
+              <strong>${escapeHtml(d.title || "")}</strong> <span class="small">[${escapeHtml(d.category || "")}]</span>
+              <div class="small">${escapeHtml(d.body || "")}</div>
+            </div>
+            <button class="danger" type="button">মুছুন</button>
+          `;
+          row.querySelector("button").addEventListener("click", () => deleteDoc(doc(db, "notices", docSnap.id)));
+          box.appendChild(row);
+        });
+      });
+    }
+
+    // Teachers + Image helper (compresses to small JPEG dataURL for Firestore)
+    function fileToCompressedDataUrl(file, maxSize = 240, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("teacherForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const name = document.getElementById("teacherName").value.trim();
+        const role = document.getElementById("teacherRole").value.trim();
+        let photo = document.getElementById("teacherPhotoUrl").value.trim();
+        const fileInput = document.getElementById("teacherPhotoFile");
+
+        if (fileInput.files && fileInput.files[0]) {
+          photo = await fileToCompressedDataUrl(fileInput.files[0]);
+        }
+
+        await addDoc(collection(db, "teachers"), {
+          name,
+          role,
+          photo: photo || "",
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        notify("শিক্ষকের নাম ও ছবি তালিকায় যোগ হয়েছে।");
+      } catch (err) {
+        notify("শিক্ষক যোগ করা যায়নি: " + err.message, true);
+      }
+    });
+
+    function listenTeachers() {
+      const q = query(collection(db, "teachers"), orderBy("createdAt", "desc"));
+      unsubTeachers = onSnapshot(q, (snap) => {
+        const box = document.getElementById("teachersList");
+        box.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const row = document.createElement("div");
+          row.className = "list-item";
+          const imgHtml = d.photo ? `<img src="${escapeAttr(d.photo)}" alt="${escapeAttr(d.name || "")}" />` : "";
+          row.innerHTML = `
+            <div style="display:flex;gap:12px;align-items:center;">
+              ${imgHtml}
+              <div>
+                <strong>${escapeHtml(d.name || "")}</strong>
+                <div class="small">${escapeHtml(d.role || "")}</div>
+              </div>
+            </div>
+            <button class="danger" type="button">মুছুন</button>
+          `;
+          row.querySelector("button").addEventListener("click", () => deleteDoc(doc(db, "teachers", docSnap.id)));
+          box.appendChild(row);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
